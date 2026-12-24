@@ -1,0 +1,122 @@
+<!doctype html>
+<html lang="zh-Hant"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>2026 年末交換禮物派對</title>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Serif+TC:wght@500;900&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light;--bg:#fbf4e4;--card:#fffdf6;--ink:#33201c;--wine:#7a1e32;--green:#1f4d3a;--gold:#c9a24b;--head:#7a1e32;box-sizing:border-box;padding-top:env(safe-area-inset-top,0);padding-bottom:env(safe-area-inset-bottom,0)}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]){color-scheme:dark;--bg:#13261e;--card:#1c352a;--ink:#f7eeda;--head:#e8c873}}
+:root[data-theme=dark]{color-scheme:dark;--bg:#13261e;--card:#1c352a;--ink:#f7eeda;--head:#e8c873}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 system-ui,"PingFang TC","Microsoft JhengHei",sans-serif}
+header{background:var(--wine);color:#fbf4e4;text-align:center;padding:26px 12px 20px;border-bottom:6px double var(--gold)}
+h1,h2,.big{font-family:"Noto Serif TC",serif}h1{margin:0;font-size:1.7rem}h2{color:var(--head);margin:0 0 8px;font-size:1.25rem}
+main{max-width:560px;margin:auto;padding:14px}nav{display:flex;gap:6px;flex-wrap:wrap;justify-content:center;margin-bottom:14px}
+button{font:inherit;border:1.5px solid var(--gold);background:var(--card);color:var(--ink);border-radius:99px;padding:7px 14px;cursor:pointer}
+button.on{background:var(--green);color:#fff}button.go{background:var(--wine);color:#fff;font-weight:700}button:disabled{opacity:.45}
+:focus-visible{outline:3px solid var(--gold)}
+section{background:var(--card);border:1px solid var(--gold);border-radius:16px;padding:16px;margin-bottom:14px}
+input,textarea,select{font:inherit;width:100%;padding:9px;margin:4px 0 10px;border:1px solid var(--gold);border-radius:8px;background:var(--bg);color:var(--ink)}
+.opt{display:block;width:100%;text-align:left;border-radius:12px;margin:6px 0}.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.big{font-size:5rem;font-weight:900;color:var(--head);text-align:center;margin:0}.center{text-align:center}
+.box{font-size:5rem;display:block;margin:auto;border:0;background:none;animation:wig 1.8s infinite}
+@keyframes wig{0%,70%,100%{transform:rotate(0)}78%{transform:rotate(-9deg)}88%{transform:rotate(9deg)}}
+.pop{animation:pop .7s}@keyframes pop{from{transform:scale(.2) rotate(-25deg);opacity:0}}
+.cards{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.flip{perspective:800px;height:190px;border:0;padding:0;background:none;border-radius:14px;opacity:1!important}
+.in{position:relative;display:block;height:100%;transform-style:preserve-3d;transition:transform .8s}.flip.up .in{transform:rotateY(180deg)}
+.f{position:absolute;inset:0;backface-visibility:hidden;border-radius:14px;border:3px solid var(--gold);display:flex;flex-direction:column;justify-content:center;align-items:center;padding:8px;background:var(--green);color:#fbf4e4}
+.b{transform:rotateY(180deg);background:#fffdf6;color:#7a1e32}
+#msg{position:fixed;left:12px;right:12px;bottom:0;margin-bottom:calc(12px + env(safe-area-inset-bottom,0px));background:var(--green);color:#fff;padding:10px;border-radius:10px;text-align:center}#msg:empty{display:none}
+#qr{background:#fff;padding:12px;width:fit-content;margin:auto}#qr:empty{display:none}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style></head><body>
+<header><div aria-hidden="true">✦ ★ ✦</div><h1>🎁 2026 年末交換禮物派對</h1></header>
+<main id="app">禮物打包中…</main><p class="center"><button id="login">主持人登入</button></p><div id="msg" role="status"></div>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+<script>
+// ===== 只需要改這裡 =====
+const firebaseConfig={apiKey: "AIzaSyBgRmkAZrHU6wdCDyI_HsrwSpQZ1bnxBAo",
+    authDomain: "christmas-party-245c7.firebaseapp.com",
+    projectId: "christmas-party-245c7",
+    storageBucket: "christmas-party-245c7.firebasestorage.app",
+    messagingSenderId: "1091900068522",
+    appId: "1:1091900068522:web:5a7000a0445d3262ae76d3",
+    measurementId: "G-P3XNGVF23X"};
+const HOST_EMAIL="emilychengjen@gmail.com";
+// ========================
+const CARDS=['指定交換｜和任一人交換禮物','防護罩｜抵擋一次交換','偷看卡｜偷看一份禮物','插隊卡｜下一個選禮物','乾坤大挪移｜指定兩人交換禮物','幸運卡｜重選一次禮物'];
+const ROUND={wish:'第一輪（祝福）',award:'第二輪（頒獎）'};
+const $=s=>document.querySelector(s),esc=s=>String(s??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
+firebase.initializeApp(firebaseConfig);
+const auth=firebase.auth(),db=firebase.firestore(),ref=p=>db.doc(p);
+let uid,host=false,C,P,R={},V={},H={},myName,tab='num',D={},composing=false,fresh='',subs=[],mySubs=[];
+const say=t=>{$('#msg').textContent=t;clearTimeout(say.t);say.t=setTimeout(()=>$('#msg').textContent='',3500)};
+const run=async p=>{try{await p;return true}catch(e){console.error(e);say('沒有成功，請確認投票是否開放，或重新整理');return false}};
+const person=n=>P.find(p=>p.id===n)||{};
+const shuffle=a=>{a=[...a];for(let i=a.length-1;i>0;i--){const r=crypto.getRandomValues(new Uint32Array(1))[0]%(i+1);[a[i],a[r]]=[a[r],a[i]]}return a};
+const lines=s=>s.split('\n').map(x=>x.trim()).filter(Boolean);
+const saveC=x=>run(ref('public/config').set({...C,...x}));
+const dealt=()=>[...(C.dealt.wish||[]),...(C.dealt.award||[])];
+function tally(k){const t={};for(const[v,d]of Object.entries(V))if(C.names.includes(v))for(const n of new Set(d[k]||[]))if(n!==v&&C.names.includes(n))t[n]=(t[n]||0)+1;
+ const l=Object.entries(t).sort((a,b)=>b[1]-a[1]);let rank=0;return l.map(([n,c],i)=>{if(!i||c<l[i-1][1])rank=i+1;return{n,c,rank,award:person(n).award||''}})}
+const board=(l,k)=>l.map(x=>`<p>${['🥇','🥈','🥉'][x.rank-1]||x.rank+'.'} <b>${esc(x.n)}</b>${k==='award'?'｜'+esc(x.award):''}（${+x.c} 票）</p>`).join('')||'<p>還沒有票。</p>';
+function voteView(k){const me=person(myName),mv=V[myName]||{},pick=D['p_'+k]||mv[k]||[],open=C.open[k];
+ let h=`<section><h2>${k==='wish'?'我的年度祝福':'我的年度獎項'}</h2><textarea id="t_${k}" maxlength="120" placeholder="${k==='wish'?'寫一句給大家的祝福':'例如：年度最會遲到獎'}">${esc(D['t_'+k]??me[k])}</textarea><button data-a="text" data-k="${k}">分享出去</button></section><section><h2>${k==='wish'?'年度祝福':'年度頒獎'} TOP 3</h2>`;
+ if(R[k])return h+board(R[k],k)+'</section>';
+ h+=`<p>${open?`選 3 個，不能投自己。已選 ${pick.length}/3`:'投票尚未開放。'}${mv[k]?'（你的票已送出）':''}</p>`;
+ h+=C.names.filter(n=>n!==myName&&(k==='wish'||person(n).award)).map(n=>`<button class="opt ${pick.includes(n)?'on':''}" data-a="pick" data-k="${k}" data-n="${esc(n)}" ${open?'':'disabled'}><b>${esc(n)}</b><br>${esc(person(n)[k]||'（尚未分享）')}</button>`).join('');
+ return h+`<button class="go" data-a="vote" data-k="${k}" ${open&&pick.length===3?'':'disabled'}>送出投票</button><p>結果公布前保密。</p></section>`}
+function orderList(edit){return C.order?.length?`<section><h2>特殊卡使用順序</h2>${C.order.map((n,i)=>`<p>${i+1}. <b>${esc(n)}</b>${n===myName?'（你）':''} ${edit&&i?`<button data-a="up" data-i="${i}">往前</button>`:''}</p>`).join('')}</section>`:''}
+function cardView(){const c=H[myName];
+ return(c?`<section class="center"><h2>你的特殊卡</h2><button class="flip ${c.flipped&&!fresh?'up':''}" data-a="flip" style="width:170px;height:230px" aria-label="翻開特殊卡"><span class="in"><span class="f"><span style="font-size:3rem">🎄</span>點我翻牌</span><span class="f b">${c.flipped?`<b>${esc(c.title)}</b><small>${esc(c.desc)}</small>`:''}</span></span></button></section>`:'<section>你目前沒有特殊卡。每輪投票後，獲選者的卡片會自動出現在這裡。</section>')+orderList()}
+function hostView(){const sel=k=>{if(D['s_'+k])return D['s_'+k];const other=C.dealt[k==='wish'?'award':'wish']||[];return tally(k).map(x=>x.n).filter(n=>!other.includes(n)).slice(0,3)};
+ return`<section><h2>遊戲階段</h2>${C.live?'<p><b>正式進行中</b>：號碼與名單已鎖定。</p>':'<p><b>測試階段</b>：可以一直重新抽號。</p><div class="row"><button data-a="reshuffle">重新抽號</button><button class="go" data-a="start">正式開始遊戲</button></div>'}</section><section><h2>參加者名單</h2><p>一行一個姓名。修改名單會重新洗號碼。</p><textarea id="names" rows="7">${esc(D.names??C.names.join('\n'))}</textarea><button class="go" data-a="names" ${C.live?'disabled':''}>儲存名單</button></section>
+<section class="center"><h2>掃碼加入</h2><div id="qr"></div></section>
+<section><h2>特殊卡內容</h2><p>每行「名稱｜說明」，共 6 張。</p><textarea id="deck" rows="7">${esc(D.deck??C.deck.join('\n'))}</textarea><button data-a="deck">儲存卡片</button></section>
+${['wish','award'].map(k=>{const done=C.dealt[k],s=done||sel(k);return`<section><h2>${ROUND[k]}</h2><div class="row"><button data-a="open" data-k="${k}">${C.open[k]?'關閉投票':'開啟投票'}</button><button class="go" data-a="reveal" data-k="${k}">${R[k]?'收回結果':'公布前三名'}</button></div><p>已投 ${C.names.filter(n=>V[n]?.[k]).length}/${C.names.length} 人（即時票數只有你看得到）</p>${board(tally(k),k)}<h2>派發特殊卡</h2><p>${done?'已派發':`預設為本輪前三名，可自行調整（已選 ${s.length}/3）`}</p><div class="row">${C.names.map(n=>`<button class="${s.includes(n)?'on':''}" data-a="sel" data-k="${k}" data-n="${esc(n)}" ${done?'disabled':''}>${esc(n)}</button>`).join('')}</div><p><button class="go" data-a="${done?'undo':'deal'}" data-k="${k}">${done?'收回這輪卡片':'隨機派發給這 3 人'}</button></p>${(done||[]).map(n=>`<p>${esc(n)}：${esc(H[n]?.title)} ${H[n]?.flipped?'（已翻開）':''}</p>`).join('')}</section>`}).join('')}
+<section><h2>使用順序</h2><p>兩輪共 6 人都拿到卡後再排。</p><button class="go" data-a="order" ${dealt().length===6?'':'disabled'}>隨機排順序</button></section>${orderList(true)}
+<section><h2>已加入的人</h2><p>朋友換手機時，按「解除綁定」讓他重新輸入姓名，資料會保留。</p>${P.filter(p=>p.uid).map(p=>`<p>${esc(p.id)} <button data-a="unbind" data-n="${esc(p.id)}">解除綁定</button></p>`).join('')||'<p>還沒有人加入。</p>'}</section>`}
+function watchMine(){const n=P.find(p=>p.uid===uid)?.id;if(n===myName)return;mySubs.forEach(f=>f());mySubs=[];myName=n;D={};
+ if(!host){V={};H={};if(n)mySubs=[ref('votes/'+n).onSnapshot(d=>{V={[n]:d.data()||{}};render()}),ref('hands/'+n).onSnapshot(d=>{H={[n]:d.data()};render()})]}}
+function render(){if(composing||!C||!P)return;watchMine();const f=document.activeElement,fid=f?.id,pos=f?.selectionStart;
+ let h='<nav>'+[['num','🎫 號碼牌'],['wish','💌 祝福'],['award','🏆 頒獎'],['card','🃏 特殊卡'],...(host?[['host','🎅 後台']]:[])].map(([k,l])=>`<button class="${tab===k?'on':''}" data-a="tab" data-k="${k}">${l}</button>`).join('')+'</nav>';
+ if(tab==='host'&&host)h+=hostView();
+ else if(!C.names.includes(myName))h+=`<section><h2>你是哪一位？</h2><input id="me" value="${esc(D.me)}" placeholder="輸入名單上的姓名"><button class="go" data-a="join">加入派對</button></section>`;
+ else if(tab==='num')h+=`<section class="center"><h2>${esc(myName)} 的選禮物順序</h2>${person(myName).drew?`<p class="big ${fresh?'pop':''}">${+C.nums[myName]}</p><p>共 ${C.names.length} 號</p><p>${C.live?'正式號碼，已鎖定。':'目前是測試階段，號碼之後會重抽。'}</p>`:'<button class="box" data-a="draw" aria-label="抽號碼">🎁</button><p>點禮物盒抽號碼，每人一次。</p>'}${host&&!C.live?'<button data-a="reshuffle">重新抽號（全部人重置）</button>':''}</section>`;
+ else h+=tab==='card'?cardView():voteView(tab);
+ $('#app').innerHTML=h;
+ if(fid&&$('#'+fid)){$('#'+fid).focus();try{$('#'+fid).setSelectionRange(pos,pos)}catch(e){}}
+ if($('#qr'))new QRCode($('#qr'),{text:location.href,width:180,height:180})}
+document.addEventListener('input',e=>{if(e.target.id)D[e.target.id]=e.target.value});
+document.addEventListener('compositionstart',()=>composing=true);
+document.addEventListener('compositionend',e=>{composing=false;D[e.target.id]=e.target.value;setTimeout(render)});
+$('#app').addEventListener('click',async e=>{const b=e.target.closest('[data-a]');if(!b)return;const{a,k,n,i}=b.dataset;fresh='';
+ if(a==='tab')tab=k;
+ else if(a==='join'){const v=(D.me||'').trim();if(!C.names.includes(v))return say('名單上沒有這個名字');const p=person(v);if(p.uid&&p.uid!==uid)return say('這個名字已被使用，請找主持人解除綁定');await run(p.id?ref('people/'+v).update({uid}):ref('people/'+v).set({uid}))}
+ else if(a==='draw'){fresh='num';await run(ref('people/'+myName).update({drew:true}))}
+ else if(a==='text'){if(await run(ref('people/'+myName).update({[k]:(D['t_'+k]??person(myName)[k]??'').trim()})))say('已分享')}
+ else if(a==='pick'){const p=D['p_'+k]||V[myName]?.[k]||[];D['p_'+k]=p.includes(n)?p.filter(x=>x!==n):p.length<3?[...p,n]:p}
+ else if(a==='vote'){if(await run(ref('votes/'+myName).set({[k]:D['p_'+k]||V[myName][k]},{merge:true})))say('投票完成')}
+ else if(a==='flip'){if(H[myName].flipped)return;fresh='card';if(await run(ref('hands/'+myName).update({flipped:true}))){render();setTimeout(()=>{fresh='';$('.flip')?.classList.add('up')},60)}return}
+ else if(a==='names'){const l=[...new Set(lines(D.names??C.names.join('\n')))].filter(x=>!x.includes('/'));if(dealt().length)return say('請先收回兩輪卡片再改名單');const o=shuffle(l.map((_,j)=>j+1));if(await saveC({names:l,nums:Object.fromEntries(l.map((x,j)=>[x,o[j]]))})){for(const p of P)if(p.drew)await run(ref('people/'+p.id).update({drew:false}));say('名單已儲存')}}
+ else if(a==='reshuffle'||a==='start'){if(C.live)return;const go=a==='start';if(!confirm(go?'正式開始後號碼就不能再改，確定嗎？':'所有人的號碼都會重置，確定嗎？'))return;const o=shuffle(C.names.map((_,j)=>j+1));if(await saveC({live:go,nums:Object.fromEntries(C.names.map((x,j)=>[x,o[j]]))})){for(const p of P)if(p.drew)await run(ref('people/'+p.id).update({drew:false}));say(go?'遊戲正式開始，請大家抽號碼':'已重置，請重新抽號')}}
+ else if(a==='deck'){const d=lines(D.deck??C.deck.join('\n'));if(d.length!==6)return say('需要剛好 6 張');if(await saveC({deck:d}))say('卡片已儲存')}
+ else if(a==='open')await saveC({open:{...C.open,[k]:!C.open[k]}});
+ else if(a==='reveal'){const r={...R};if(r[k])delete r[k];else{r[k]=tally(k).filter(x=>x.rank<=3);await saveC({open:{...C.open,[k]:false}})}await run(ref('public/results').set(r))}
+ else if(a==='sel'){const other=C.dealt[k==='wish'?'award':'wish']||[];if(other.includes(n))return say('這位已經拿過卡');const s=D['s_'+k]||tally(k).map(x=>x.n).filter(x=>!other.includes(x)).slice(0,3);D['s_'+k]=s.includes(n)?s.filter(x=>x!==n):s.length<3?[...s,n]:s}
+ else if(a==='deal'){const other=C.dealt[k==='wish'?'award':'wish']||[],s=D['s_'+k]||tally(k).map(x=>x.n).filter(x=>!other.includes(x)).slice(0,3);if(s.length!==3)return say('請選 3 位');const used=other.map(x=>H[x]?.i),deck=shuffle(C.deck.map((_,j)=>j).filter(j=>!used.includes(j))),batch=db.batch();s.forEach((x,j)=>{const[title,desc='']=C.deck[deck[j]].split('｜');batch.set(ref('hands/'+x),{i:deck[j],title,desc,flipped:false})});batch.set(ref('public/config'),{...C,dealt:{...C.dealt,[k]:s},order:[]});if(await run(batch.commit()))say('卡片已派發')}
+ else if(a==='undo'){const batch=db.batch();C.dealt[k].forEach(x=>batch.delete(ref('hands/'+x)));const d={...C.dealt};delete d[k];delete D['s_'+k];batch.set(ref('public/config'),{...C,dealt:d,order:[]});await run(batch.commit())}
+ else if(a==='order')await saveC({order:shuffle(dealt())});
+ else if(a==='up'){const o=[...C.order],j=+i;[o[j-1],o[j]]=[o[j],o[j-1]];await saveC({order:o})}
+ else if(a==='unbind')await run(ref('people/'+n).update({uid:null}));
+ render()});
+$('#login').onclick=()=>run(auth.signInWithPopup(new firebase.auth.GoogleAuthProvider()));
+const all=(q,f)=>q.onSnapshot(s=>{f(Object.fromEntries(s.docs.map(d=>[d.id,d.data()])));render()},()=>say('讀取失敗'));
+auth.onAuthStateChanged(u=>{if(!u)return auth.signInAnonymously().catch(()=>$('#app').textContent='連線失敗，請檢查 Firebase 設定');
+ subs.concat(mySubs).forEach(f=>f());mySubs=[];myName=undefined;V={};H={};P=C=null;uid=u.uid;host=u.email===HOST_EMAIL;$('#login').hidden=host;
+ subs=[all(db.collection('public'),m=>{C={names:[],nums:{},open:{},dealt:{},order:[],deck:CARDS,...m.config};R=m.results||{}}),
+ all(db.collection('people'),m=>P=Object.entries(m).map(([id,d])=>({...d,id})))];
+ if(host)subs.push(all(db.collection('votes'),m=>V=m),all(db.collection('hands'),m=>H=m))});
+</script></body></html>
